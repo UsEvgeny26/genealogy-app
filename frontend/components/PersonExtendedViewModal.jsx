@@ -248,8 +248,8 @@ export const PersonExtendedViewModal = ({
   });
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative transition-colors">
+   <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-800 shadow-2xl w-full h-full sm:h-auto sm:max-w-3xl sm:max-h-[90vh] sm:rounded-2xl flex flex-col overflow-hidden relative transition-colors animate-in zoom-in-95 duration-200">
         {/* Шапка */}
         <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 dark:border-slate-700 bg-gray-50/50 dark:bg-slate-800/50">
           <div className="flex items-center gap-3">

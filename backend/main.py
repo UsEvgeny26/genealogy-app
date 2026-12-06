@@ -423,19 +423,28 @@ def _build_graph(tree: Tree, can_edit: bool, db: Session) -> TreeGraphResponse:
 @app.get("/api/graph", response_model=TreeGraphResponse)
 def get_current_graph(
         tree_id: Optional[int] = None,
+        demo: bool = False, 
         user: Optional[User] = Depends(get_current_user),
         db: Session = Depends(get_db),
 ):
+    # Принудительно отдаем демо-дерево для главной страницы
+    if demo:
+        demo_user = db.scalar(select(User).where(User.email == DEMO_EMAIL))
+        if demo_user:
+            demo_tree = db.scalar(select(Tree).where(Tree.owner_id == demo_user.id).order_by(Tree.id))
+            if demo_tree:
+                return _build_graph(demo_tree, can_edit=False, db=db)
+        return TreeGraphResponse(
+            tree_id=0, tree_name="", owner_id=0, can_edit=False,
+            persons=[], families=[], marriage_edges=[], child_edges=[], association_edges=[],
+        )
+
     if tree_id is not None:
         tree = db.get(Tree, tree_id)
         if not tree:
             raise HTTPException(404, detail="Дерево не найдено")
-
-        # Если дерево временное — отдаём его любому желающему, но только для чтения
         if tree.is_temporary:
             return _build_graph(tree, can_edit=False, db=db)
-
-        # Если дерево обычное — проверяем владельца
         if user and tree.owner_id == user.id:
             return _build_graph(tree, can_edit=True, db=db)
         else:
@@ -446,9 +455,9 @@ def get_current_graph(
         return _build_graph(tree, can_edit=True, db=db)
 
     # Гость без tree_id — смотрит демо-дерево
-    demo = db.scalar(select(User).where(User.email == DEMO_EMAIL))
-    if demo:
-        demo_tree = db.scalar(select(Tree).where(Tree.owner_id == demo.id).order_by(Tree.id))
+    demo_user = db.scalar(select(User).where(User.email == DEMO_EMAIL))
+    if demo_user:
+        demo_tree = db.scalar(select(Tree).where(Tree.owner_id == demo_user.id).order_by(Tree.id))
         if demo_tree:
             return _build_graph(demo_tree, can_edit=False, db=db)
 

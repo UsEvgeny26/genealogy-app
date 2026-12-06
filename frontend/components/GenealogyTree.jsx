@@ -143,7 +143,9 @@ export const GenealogyTree = ({ treeId, onBack, isEmbedded = false }) => {
   const fetchTree = useCallback(async () => {
     setLoadError(null);
     try {
-      const url = treeId ? `/api/graph?tree_id=${treeId}` : '/api/graph';
+      const url = treeId
+        ? `/api/graph?tree_id=${treeId}`
+        : (isEmbedded ? '/api/graph?demo=true' : '/api/graph');
       const res = await apiFetch(url);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
@@ -187,7 +189,19 @@ export const GenealogyTree = ({ treeId, onBack, isEmbedded = false }) => {
       );
 
       const newEdges = [...childEdges, ...orphanedEdges, ...associationEdges, ...marriageEdges];
-      const finalEdges = recalculateEdges(newEdges, layoutedNodes);
+      
+      // СРАВНИВАЕМ СТАРЫЕ И НОВЫЕ РЕБРА
+      const oldEdgeIds = new Set(edgesRef.current.map(e => e.id));
+      const isFirstLoad = edgesRef.current.length === 0; // Если страница только загрузилась
+
+      const finalEdges = recalculateEdges(newEdges, layoutedNodes).map(e => ({
+        ...e,
+        data: {
+          ...e.data,
+          // Анимируем только если это НЕ первая загрузка и ребра не было раньше
+          isNew: !isFirstLoad && !oldEdgeIds.has(e.id) 
+        }
+      }));
 
       setNodes(layoutedNodes);
       setEdges(finalEdges);
@@ -224,13 +238,13 @@ export const GenealogyTree = ({ treeId, onBack, isEmbedded = false }) => {
 
   useEffect(() => { deletePersonRef.current = handleDeletePerson; }, [handleDeletePerson]);
 
-  const handleEdgesDelete = useCallback(async (deleted) => {
+const handleEdgesDelete = useCallback(async (deleted) => {
     if (!graphMeta.can_edit || !deleted?.length) return;
 
     const summary = deleted.map((e) => {
         if (e.data?.orphaned) return `Прямая связь`;
         if (e.data?.kind === 'marriage') return `Брак`;
-        if (e.data?.kind === 'godparent') return `Крёстный`;
+        if (e.data?.associationId) return `Ассоциация (друг/крёстный)`;
         return `Семья -> Ребенок`;
     }).join('\n');
 
@@ -247,22 +261,17 @@ export const GenealogyTree = ({ treeId, onBack, isEmbedded = false }) => {
 
     try {
       for (const e of deleted) {
-        const kind = e.data?.kind;
-        if (kind === 'marriage') {
+        if (e.data?.kind === 'marriage') {
           await apiFetch(`/api/families/${e.data.familyId}`, { method: 'DELETE' });
-        } else if (kind === 'godparent') {
+        } else if (e.data?.associationId) {
+          // ⚠️ ИСПРАВЛЕНИЕ: Любая ассоциация удаляется через этот эндпоинт
           await apiFetch(`/api/associations/${e.data.associationId}`, { method: 'DELETE' });
         } else {
           await apiFetch(`/api/family-children/${e.data.familyDbId}/${e.data.childId}`, { method: 'DELETE' });
         }
       }
     } catch (err) {
-      await dialogRef.current.alert({
-        title: 'Ошибка',
-        description: err.message || 'Не удалось удалить связи',
-        variant: 'danger',
-        confirmLabel: 'Понятно',
-      });
+      showToast(err.message || 'Не удалось удалить связи', 'error');
     } finally {
       await fetchTree();
     }
@@ -314,6 +323,7 @@ export const GenealogyTree = ({ treeId, onBack, isEmbedded = false }) => {
 
   const handleNodeDragStop = useCallback(async (event, node) => {
     if (node.type !== 'personNode') return;
+     if (isEmbedded || !treeId) return;
 
     // Пересчитываем стороны связей ТОЛЬКО после того как отпустили карточку
     setEdges((eds) => recalculateEdges(eds, nodesRef.current));
@@ -400,36 +410,57 @@ export const GenealogyTree = ({ treeId, onBack, isEmbedded = false }) => {
     return getHighlightedIds(egoState.centerId, egoState.depth, personsRef.current, allFamiliesRef.current, allChildEdgesRef.current);
   }, [egoState, nodes.length]);
 
-  const displayNodes = useMemo(() => {
-    if (!highlightedIds) return nodes.map(n => ({ ...n, data: { ...n.data, isDimmed: false } }));
-    return nodes.map(n => {
-      let isDimmed = true;
-      if (n.type === 'personNode') {
-        isDimmed = !highlightedIds.has(Number(n.id));
-      } else if (n.type === 'familyNode') {
-        const fam = allFamiliesRef.current.find(f => `family-${f.id}` === n.id);
-        isDimmed = !fam || (!highlightedIds.has(fam.spouse1_id) && !highlightedIds.has(fam.spouse2_id));
-      }
-      return { ...n, data: { ...n.data, isDimmed } };
-    });
-  }, [nodes, highlightedIds]);
+  // Универсальная функция: проверяет, является ли узел (человек или семья) ярким
+  const isNodeHighlighted = useCallback((nodeId, highlightedIds) => {
+    if (!highlightedIds) return true;
 
+    if (nodeId.startsWith('family-')) {
+      const fam = allFamiliesRef.current.find(f => `family-${f.id}` === nodeId);
+      if (!fam) return false;
+      
+      const s1 = fam.spouse1_id;
+      const s2 = fam.spouse2_id;
+      
+      // Если в семье есть оба супруга — яркая только когда ОБА в фокусе
+      if (s1 && s2) return highlightedIds.has(s1) && highlightedIds.has(s2);
+      // Если один супруг — ориентируемся на него
+      if (s1) return highlightedIds.has(s1);
+      if (s2) return highlightedIds.has(s2);
+      return false;
+    }
+    
+    return highlightedIds.has(Number(nodeId));
+  }, []);
+
+  // Применяем флаг isDimmed к узлам
+    const displayNodes = useMemo(() => {
+    if (!highlightedIds) return nodes.map(n => ({ ...n, data: { ...n.data, isDimmed: false, isEgoCenter: false } }));
+    
+    return nodes.map(n => {
+      const isDimmed = !isNodeHighlighted(n.id, highlightedIds);
+      const isEgoCenter = n.type === 'personNode' && Number(n.id) === egoState.centerId; 
+      
+      return { ...n, data: { ...n.data, isDimmed, isEgoCenter } }; 
+    });
+  }, [nodes, highlightedIds, isNodeHighlighted, egoState.centerId]);
+
+  // Применяем флаг isDimmed к рёбрам (ребро тускнеет, если хотя бы один конец тусклый)
   const displayEdges = useMemo(() => {
     if (!highlightedIds) return edges.map(e => ({ ...e, data: { ...e.data, isDimmed: false } }));
-    return edges.map(e => {
-      const sourceNode = nodes.find(n => n.id === e.source);
-      const targetNode = nodes.find(n => n.id === e.target);
-      
-      const isSourceHighlighted = e.source.startsWith('family-') 
-        ? !sourceNode?.data?.isDimmed 
-        : highlightedIds.has(Number(e.source));
-      const isTargetHighlighted = e.target.startsWith('family-')
-        ? !targetNode?.data?.isDimmed
-        : highlightedIds.has(Number(e.target));
 
-      return { ...e, data: { ...e.data, isDimmed: !(isSourceHighlighted || isTargetHighlighted) } };
+    return edges.map(e => {
+      const isSourceHighlighted = isNodeHighlighted(e.source, highlightedIds);
+      const isTargetHighlighted = isNodeHighlighted(e.target, highlightedIds);
+
+      // Связь яркая ТОЛЬКО если обе точки яркие
+      const isDimmed = !(isSourceHighlighted && isTargetHighlighted);
+
+      return {
+        ...e,
+        data: { ...e.data, isDimmed }
+      };
     });
-  }, [edges, nodes, highlightedIds]);
+  }, [edges, highlightedIds, isNodeHighlighted]);
 
   if (loading) {
     return (
@@ -445,21 +476,35 @@ export const GenealogyTree = ({ treeId, onBack, isEmbedded = false }) => {
       style={{ backgroundImage: `url(${bgImage})` }}
     >
       {!isEmbedded && (
-        <div className="absolute top-4 left-4 z-20 flex items-center gap-3">
+        <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-wrap items-center gap-1.5 sm:gap-3">
+          {/* Кнопка возврата к списку деревьев */}
           {onBack && (
-            <button onClick={onBack} className="flex items-center gap-2 bg-white dark:bg-slate-800 px-3 py-2 rounded-xl shadow-md border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors">
+            <button
+              onClick={onBack}
+              className="flex items-center gap-1.5 bg-white dark:bg-slate-800 p-2 sm:px-3 sm:py-2 rounded-xl shadow-md border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
+              title="К списку деревьев"
+            >
               <ArrowLeft className="w-4 h-4 text-gray-600 dark:text-slate-400" />
-              Назад
+              <span className="hidden sm:inline">Назад</span>
             </button>
           )}
-          <button onClick={() => setMenuOpen(true)} className="flex items-center gap-2 bg-white dark:bg-slate-800 px-3 py-2 rounded-xl shadow-md border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors">
+
+          <button
+            onClick={() => setMenuOpen(true)}
+            className="flex items-center gap-1.5 bg-white dark:bg-slate-800 p-2 sm:px-3 sm:py-2 rounded-xl shadow-md border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
+            title="Настройки дерева"
+          >
             <Menu className="w-4 h-4 text-gray-600 dark:text-slate-300" />
-            Меню
+            <span className="hidden sm:inline">Меню</span>
           </button>
+
           {showTopLeftAddButton && (
-            <button onClick={handleAddRootPerson} className="flex items-center gap-2 bg-white dark:bg-slate-800 px-4 py-2 rounded-xl shadow-md border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors">
+            <button
+              onClick={handleAddRootPerson}
+              className="flex items-center gap-1.5 bg-white dark:bg-slate-800 p-2 sm:px-4 sm:py-2 rounded-xl shadow-md border border-gray-200 dark:border-slate-700 text-xs font-semibold text-gray-700 dark:text-slate-200 hover:bg-gray-50 dark:hover:bg-slate-700 transition-colors"
+            >
               <UserPlus className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              Добавить человека
+              <span className="hidden sm:inline">Добавить человека</span>
             </button>
           )}
         </div>

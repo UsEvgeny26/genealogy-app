@@ -330,8 +330,8 @@ export const PersonModal = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden transition-colors">
+    <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-800 shadow-xl w-full h-full sm:h-auto sm:max-w-2xl sm:max-h-[90vh] sm:rounded-2xl flex flex-col overflow-hidden transition-colors animate-in zoom-in-95 duration-200">
         <div className="flex justify-between items-center px-6 py-4 border-b border-gray-100 dark:border-slate-700">
           <h3 className="font-semibold text-lg text-gray-800 dark:text-slate-100">
             {mode === 'edit' ? `Редактирование: ${personData?.first_name || ''}` : 'Добавление человека'}

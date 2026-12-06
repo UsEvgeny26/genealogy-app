@@ -3,6 +3,29 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Анимация вычерчивания линии */
+@keyframes drawLine {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Анимация плавного появления карточки */
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-pop-in {
+  animation: popIn 1.0s ease-out forwards;
+}
+
 :root {
   --bg-app: #f8fafc;
   --bg-surface: #ffffff;
@@ -41,4 +64,23 @@ body {
 }
 .dark .react-flow__controls button:hover {
   background: var(--bg-surface-muted);
+}
+
+
+/* Микро-клик для всех кнопок */
+button:not(:disabled):active {
+  transform: scale(0.96);
+  transition: transform 0.1s ease;
+}
+
+/* Пульсация центральной персоны (эго-режим) */
+@keyframes egoPulse {
+  0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+  70% { box-shadow: 0 0 0 12px rgba(59, 130, 246, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+}
+
+.is-ego-center {
+  animation: egoPulse 2s infinite;
+  border-color: #3b82f6 !important; /* Делаем рамку синей */
 }

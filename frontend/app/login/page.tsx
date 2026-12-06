@@ -10,8 +10,10 @@ export default function LoginPage() {
   const { isLoggedIn, isLoading, login, register } = useAuth();
 
   const [mode, setMode] = useState('login');
-  const [email, setEmail] = useState('demo@example.com');
-  const [password, setPassword] = useState('demo123');
+  // const [email, setEmail] = useState('demo@example.com');
+  // const [password, setPassword] = useState('demo123');
+    const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -48,8 +50,8 @@ export default function LoginPage() {
       setPassword('');
       setDisplayName('');
     } else {
-      setEmail('demo@example.com');
-      setPassword('demo123');
+      // setEmail('demo@example.com');
+      // setPassword('demo123');
       setDisplayName('');
     }
   };
@@ -189,13 +191,13 @@ export default function LoginPage() {
           </button>
         </div>
 
-        {mode === 'login' && (
+        {/* {mode === 'login' && (
           <p className="text-[10px] text-gray-400 dark:text-slate-500 text-center">
             Демо:{' '}
             <code className="bg-gray-100 dark:bg-slate-700 px-1 rounded">demo@example.com</code> /{' '}
             <code className="bg-gray-100 dark:bg-slate-700 px-1 rounded">demo123</code>
           </p>
-        )}
+        )} */}
       </form>
     </div>
   );

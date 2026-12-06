@@ -146,7 +146,7 @@ export const SideMenu = ({
       />
 
       <aside
-        className={`fixed top-0 left-0 h-full w-80 bg-white dark:bg-slate-900 shadow-2xl z-40 flex flex-col transition-transform duration-300 ease-out ${
+        className={`fixed top-0 left-0 h-full w-[85vw] sm:w-80 bg-white dark:bg-slate-900 shadow-2xl z-40 flex flex-col transition-transform duration-300 ease-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
@@ -299,7 +299,7 @@ export const SideMenu = ({
             </p>
           </Section>
 
-          <Section title="Стиль узлов" badge="Скоро">
+          {/* <Section title="Стиль узлов" badge="Скоро">
             <div className="space-y-0.5">
               <OptionButton icon={Palette} label="Карточки" disabled />
               <OptionButton icon={Rows3} label="Компактный список" disabled />
@@ -311,7 +311,7 @@ export const SideMenu = ({
               <OptionButton icon={Eye} label="Показывать даты" disabled />
               <OptionButton icon={Eye} label="Показывать фото" disabled />
             </div>
-          </Section>
+          </Section> */}
         </div>
 
         <div className="px-4 py-3 border-t border-gray-100 dark:border-slate-800 text-[10px] text-gray-400 dark:text-slate-500 text-center">

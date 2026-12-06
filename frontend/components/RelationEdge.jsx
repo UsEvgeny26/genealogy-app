@@ -2,30 +2,15 @@
 
 import React from 'react';
 import {
-  BaseEdge,
-  EdgeLabelRenderer,
-  useNodes,
-  getStraightPath,
-  getSmoothStepPath,
+  BaseEdge, EdgeLabelRenderer, useNodes, getStraightPath, getSmoothStepPath,
 } from '@xyflow/react';
-import {
-  getSmartEdge,
-  svgDrawStraightLinePath,
-} from '@tisoap/react-flow-smart-edge';
+import { getSmartEdge, svgDrawStraightLinePath } from '@tisoap/react-flow-smart-edge';
 import { X } from 'lucide-react';
 import { RELATION_CONFIG, RELATION_TYPES, DIVORCED_COLOR } from '@/lib/relation-config';
 
 export const RelationEdge = ({
-  id,
-  sourceX,
-  sourceY,
-  targetX,
-  targetY,
-  sourcePosition,
-  targetPosition,
-  markerEnd,
-  selected,
-  data,
+  id, sourceX, sourceY, targetX, targetY,
+  sourcePosition, targetPosition, markerEnd, selected, data,
 }) => {
   const kind = data?.kind || RELATION_TYPES.BIOLOGICAL_PARENT;
   const cfg = RELATION_CONFIG[kind] || RELATION_CONFIG[RELATION_TYPES.BIOLOGICAL_PARENT];
@@ -37,35 +22,14 @@ export const RelationEdge = ({
   const opacity = isDimmed ? 0.1 : 1;
 
   const nodes = useNodes();
-
-  // Разделяем логику: для брака — прямая линия, для остальных — умный обход
-  let edgePath;
-  let labelX;
-  let labelY;
+  let edgePath, labelX, labelY;
 
   if (kind === RELATION_TYPES.MARRIAGE) {
-    // Прямая линия для брака, чтобы FamilyNode всегда был на ней
-    [edgePath, labelX, labelY] = getStraightPath({
-      sourceX,
-      sourceY,
-      targetX,
-      targetY,
-    });
+    [edgePath, labelX, labelY] = getStraightPath({ sourceX, sourceY, targetX, targetY });
   } else {
-    // Умный обход для родитель-ребёнок и ассоциаций
     const smartEdge = getSmartEdge({
-      sourcePosition,
-      targetPosition,
-      sourceX,
-      sourceY,
-      targetX,
-      targetY,
-      nodes,
-      options: {
-        nodePadding: 20,
-        gridRatio: 10,
-        drawEdge: svgDrawStraightLinePath, // 🔹 Прямые (ортогональные) линии
-      },
+      sourcePosition, targetPosition, sourceX, sourceY, targetX, targetY, nodes,
+      options: { nodePadding: 20, gridRatio: 10, drawEdge: svgDrawStraightLinePath },
     });
 
     if (smartEdge) {
@@ -73,14 +37,8 @@ export const RelationEdge = ({
       labelX = smartEdge.edgeCenterX;
       labelY = smartEdge.edgeCenterY;
     } else {
-      // Фолбэк, если путь не найден
       [edgePath, labelX, labelY] = getSmoothStepPath({
-        sourceX,
-        sourceY,
-        sourcePosition,
-        targetX,
-        targetY,
-        targetPosition,
+        sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition,
       });
     }
   }
@@ -105,17 +63,11 @@ export const RelationEdge = ({
           strokeWidth,
           strokeDasharray: cfg.dashed ? '6 4' : undefined,
           opacity: opacity,
-          transition: 'opacity 0.3s ease',
+          transition: 'opacity 0.3s ease, stroke-width 0.2s ease', // Плавное изменение при наведении
         }}
       />
 
-      <path
-        d={edgePath}
-        fill="none"
-        strokeWidth={20}
-        stroke="transparent"
-        style={{ cursor: 'pointer' }}
-      />
+      <path d={edgePath} fill="none" strokeWidth={20} stroke="transparent" style={{ cursor: 'pointer' }} />
 
       {selected && data?.canDelete && (
         <EdgeLabelRenderer>

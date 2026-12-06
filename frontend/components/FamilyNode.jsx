@@ -17,7 +17,8 @@ export const FamilyNode = ({ data }) => {
   const hiddenHandle = '!w-1 !h-1 !border-0 !bg-transparent !opacity-0 !pointer-events-none';
 
   return (
-    <div className={`relative transition-opacity duration-300 ${data.isDimmed ? 'opacity-20' : 'opacity-100'}`} style={{ width: FAMILY_SIZE, height: FAMILY_SIZE }}>
+    <div className={`relative transition-all duration-300 animate-pop-in ${data.isDimmed ? 'opacity-20' : 'opacity-100'}`} 
+    style={{ width: FAMILY_SIZE, height: FAMILY_SIZE }}>
       <div className={`w-full h-full rounded-full shadow-sm ${bgClass}`} title={`Семья (${status})`} />
       
       <Handle id="top" type="source" position={Position.Top} className={hiddenHandle} />

@@ -22,8 +22,9 @@ export const PersonNode = ({ data }) => {
   const hiddenHandle = '!w-1 !h-1 !border-0 !bg-transparent !opacity-0 !pointer-events-none';
 
   return (
-    <div className={`group relative px-4 py-3 shadow-md rounded-xl bg-white dark:bg-slate-800 border-2 min-w-[190px] max-w-[220px] cursor-pointer transition-all hover:shadow-lg 
-     ${borderClass} ${data.isDimmed ? 'opacity-20 grayscale' : 'opacity-100'}`}>
+    <div className={`group relative px-4 py-3 shadow-md rounded-xl bg-white dark:bg-slate-800 border-2 
+      min-w-[190px] max-w-[220px] cursor-pointer transition-all duration-300 animate-pop-in animate-in fade-in zoom-in-95 hover:shadow-xl hover:-translate-y-1 
+    ${borderClass} ${data.isDimmed ? 'opacity-20 grayscale' : 'opacity-100'} ${data.isEgoCenter ? 'is-ego-center' : ''}`}>
       
       {/* ВИДИМЫЙ handle снизу для создания новых связей */}
       <Handle id="bottom" type="source" position={Position.Bottom} className={visibleHandle} />

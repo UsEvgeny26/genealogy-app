@@ -33,6 +33,7 @@ export function buildRawGraph(apiData, {
     type: 'personNode',
     data: {
       ...p,
+      isEgoCenter: false,
       canEdit,
       layoutDirection,
       onEdit: () => onEdit(p),

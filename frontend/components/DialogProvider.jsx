@@ -103,9 +103,9 @@ function DialogView({ config, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden transition-colors">
-        <div className="flex items-start gap-3 p-6">
+    <div className="fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm flex items-center justify-center sm:p-4 animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-800 shadow-2xl w-full h-full sm:h-auto sm:max-w-md sm:rounded-2xl overflow-hidden transition-colors flex flex-col animate-in zoom-in-95 duration-200">
+        <div className="flex items-start gap-3 p-6 flex-1"> 
           <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${variant.iconBg}`}>
             <Icon className="w-5 h-5" />
           </div>

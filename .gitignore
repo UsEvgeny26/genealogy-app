@@ -53,3 +53,8 @@ Thumbs.db
 
 # Docker
 postgres_data/
+uploads/
+
+# Системные файлы
+.DS_Store
+Thumbs.db
